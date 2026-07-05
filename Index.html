@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blacklist - Client Verification App</title>
+    <!-- Supabase JS library -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        /* --- Same CSS as before (unchanged) --- */
+        :root {
+            --bg: #0a0a0a;
+            --surface: #1a1a1a;
+            --surface2: #222;
+            --text: #e0e0e0;
+            --text2: #b0b0b0;
+            --accent: #c0392b;
+            --accent2: #e74c3c;
+            --gold: #d4a017;
+            --green: #27ae60;
+            --border: #333;
+            --input-bg: #2a2a2a;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --shadow: 0 4px 20px rgba(0,0,0,0.5);
+            --max-w: 440px;
+            --danger-bg: #3b1010;
+            --danger-border: #5c1a1a;
+            --warning-bg: #3d2e0a;
+            --warning-border: #5c4510;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #111;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+            color: var(--text);
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        .app-container {
+            width: 100%;
+            max-width: var(--max-w);
+            background: var(--bg);
+            border-radius: 20px;
+            box-shadow: var(--shadow), 0 0 0 1px #222;
+            overflow: hidden;
+            min-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        .app-header {
+            background: linear-gradient(135deg, #1a0000, #2d0000, #1a0000);
+            padding: 16px 20px;
+            text-align: center;
+            border-bottom: 2px solid #3a1010;
+        }
+        .app-header .logo {
+            font-size: 1.6em;
+            font-weight: 900;
+            letter-spacing: 2px;
+            color: #fff;
+            text-transform: uppercase;
+        }
+        .app-header .logo span { color: var(--accent2); }
+        .app-header .subtitle { font-size: 0.7em; color: #999; letter-spacing: 0.5px; margin-top: 2px; }
+        .main-content {
+            flex:1;
+            padding:16px;
+            overflow-y:auto;
+            display:flex;
+            flex-direction:column;
+            gap:14px;
+        }
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 18px;
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        .card-title {
+            font-weight:700;
+            font-size:1em;
+            margin-bottom:12px;
+            color:#fff;
+            display:flex;
+            align-items:center;
+            gap:8px;
+            letter-spacing:0.3px;
+        }
+        .card-title .icon { font-size:1.3em; }
+        .banner-area { display:flex; gap:10px; flex-wrap:wrap; }
+        .banner-slot {
+            flex:1;
+            min-width:130px;
+            height:100px;
+            border-radius: var(--radius-sm);
+            background: var(--surface2);
+            border:2px dashed #444;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            overflow:hidden;
+            cursor:pointer;
+            position:relative;
+            transition:all 0.3s;
+            background-size:cover;
+            background-position:center;
+            background-repeat:no-repeat;
+        }
+        .banner-slot img { width:100%; height:100%; object-fit:cover; }
+        .banner-slot .placeholder-text { color:#666; font-size:0.8em; text-align:center; }
+        .banner-slot:hover { border-color:#777; }
+        input[type="text"],
+        input[type="password"],
+        input[type="email"],
+        input[type="tel"] {
+            width:100%;
+            padding:12px 14px;
+            border-radius: var(--radius-sm);
+            border:1px solid var(--border);
+            background:var(--input-bg);
+            color:#fff;
+            font-size:0.95em;
+            transition:all 0.2s;
+            outline:none;
+            font-family:inherit;
+        }
+        input:focus { border-color:var(--accent2); box-shadow:0 0 0 3px rgba(231,76,60,0.15); background:#303030; }
+        input::placeholder { color:#666; }
+        .input-group { margin-bottom:10px; }
+        .input-group label { display:block; font-size:0.8em; color:#bbb; margin-bottom:4px; font-weight:500; letter-spacing:0.3px; }
+        .btn {
+            padding:12px 20px;
+            border-radius: var(--radius-sm);
+            border:none;
+            font-weight:600;
+            cursor:pointer;
+            font-size:0.9em;
+            letter-spacing:0.5px;
+            transition:all 0.2s;
+            text-transform:uppercase;
+            font-family:inherit;
+            width:100%;
+        }
+        .btn-primary { background:var(--accent); color:#fff; }
+        .btn-primary:hover { background:var(--accent2); box-shadow:0 4px 15px rgba(231,76,60,0.4); transform:translateY(-1px); }
+        .btn-secondary { background:#333; color:#ddd; border:1px solid #444; }
+        .btn-secondary:hover { background:#444; }
+        .btn-danger { background:#5c1a1a; color:#f88; border:1px solid #6b2020; }
+        .btn-danger:hover { background:#6b2020; }
+        .btn-success { background:#1a3d2a; color:#8fdfb0; border:1px solid #1f4d32; }
+        .btn-success:hover { background:#1f4d32; }
+        .btn-sm { padding:8px 14px; font-size:0.78em; width:auto; border-radius:6px; }
+        .btn:disabled { opacity:0.5; cursor:not-allowed; pointer-events:none; }
+        .btn-row { display:flex; gap:8px; flex-wrap:wrap; }
+        .btn-row .btn { flex:1; min-width:80px; }
+        .welcome-bar {
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            background:var(--surface);
+            border-radius: var(--radius);
+            padding:12px 16px;
+            border:1px solid var(--border);
+            flex-wrap:wrap;
+            gap:8px;
+        }
+        .welcome-text { font-weight:600; color:#fff; font-size:0.95em; }
+        .welcome-text span { color:var(--gold); }
+        .btn-logout {
+            background:transparent;
+            border:1px solid #555;
+            color:#ccc;
+            padding:7px 14px;
+            border-radius:20px;
+            cursor:pointer;
+            font-size:0.78em;
+            font-weight:500;
+            transition:all 0.2s;
+            font-family:inherit;
+        }
+        .btn-logout:hover { background:#2a2a2a; border-color:#888; color:#fff; }
+        .result-box {
+            padding:14px;
+            border-radius: var(--radius-sm);
+            margin-top:10px;
+            font-weight:500;
+            display:none;
+            animation: fadeIn 0.3s;
+        }
+        @keyframes fadeIn { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:translateY(0); } }
+        .result-red { background:var(--danger-bg); border:2px solid #e74c3c; color:#ffaaaa; display:block; }
+        .result-orange { background:var(--warning-bg); border:2px solid #d4a017; color:#ffe4a0; display:block; }
+        .result-green { background:#0a2a15; border:2px solid #27ae60; color:#a0f0c0; display:block; }
+        .result-info { background:#0a1a2a; border:2px solid #2980b9; color:#a0d0f0; display:block; }
+        .tag {
+            display:inline-block;
+            padding:4px 10px;
+            border-radius:20px;
+            font-size:0.7em;
+            font-weight:700;
+            letter-spacing:0.5px;
+        }
+        .tag-red { background:#5c1a1a; color:#ff8888; border:1px solid #883030; }
+        .tag-green { background:#1a3d2a; color:#88dfa0; border:1px solid #2a5d3a; }
+        .tag-pending { background:#3d2e0a; color:#ffd888; border:1px solid #5d4a10; }
+        .tag-blocked { background:#2a0a0a; color:#ff6666; border:1px solid #5a1515; }
+        .shop-item, .report-item {
+            background:var(--surface2);
+            border-radius: var(--radius-sm);
+            padding:12px;
+            margin-bottom:8px;
+            border:1px solid var(--border);
+        }
+        .shop-item .shop-info, .report-item .report-info { font-size:0.85em; line-height:1.5; color:#ccc; }
+        .shop-item .shop-info strong, .report-item .report-info strong { color:#fff; }
+        .proof-thumb {
+            max-width:120px;
+            max-height:120px;
+            border-radius:6px;
+            cursor:pointer;
+            border:2px solid #444;
+            transition:all 0.2s;
+            object-fit:cover;
+        }
+        .proof-thumb:hover { border-color:#888; transform:scale(1.02); }
+        .divider { border:none; border-top:1px solid #333; margin:10px 0; }
+        .modal-overlay {
+            position:fixed;
+            top:0; left:0; width:100%; height:100%;
+            background:rgba(0,0,0,0.85);
+            z-index:1000;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            animation: fadeIn 0.2s;
+        }
+        .modal-content {
+            background:var(--surface);
+            border-radius: var(--radius);
+            padding:20px;
+            max-width:90vw;
+            max-height:85vh;
+            overflow-y:auto;
+            border:1px solid #444;
+            box-shadow:0 10px 40px rgba(0,0,0,0.7);
+        }
+        .modal-content img { max-width:100%; max-height:70vh; border-radius:8px; }
+        .modal-close {
+            position:sticky; top:0; float:right;
+            background:#444; color:#fff;
+            border:none; width:32px; height:32px;
+            border-radius:50%; cursor:pointer;
+            font-size:1.1em; z-index:2;
+            transition:all 0.2s;
+        }
+        .modal-close:hover { background:#666; }
+        .tabs {
+            display:flex; gap:4px;
+            background:var(--surface2);
+            border-radius: var(--radius-sm);
+            padding:4px;
+            margin-bottom:8px;
+        }
+        .tab-btn {
+            flex:1; padding:10px;
+            border:none; background:transparent;
+            color:#999; cursor:pointer;
+            border-radius:6px; font-weight:600;
+            font-size:0.82em; transition:all 0.2s;
+            font-family:inherit; letter-spacing:0.3px;
+        }
+        .tab-btn.active { background:var(--accent); color:#fff; }
+        .tab-btn:hover:not(.active) { color:#ddd; background:#2a2a2a; }
+        .tab-content { display:none; }
+        .tab-content.active { display:block; animation: fadeIn 0.3s; }
+        .file-upload-area {
+            border:2px dashed #555;
+            border-radius: var(--radius-sm);
+            padding:20px;
+            text-align:center;
+            cursor:pointer;
+            transition:all 0.2s;
+            background:var(--input-bg);
+            color:#999;
+            font-size:0.85em;
+        }
+        .file-upload-area:hover { border-color:#999; color:#ccc; }
+        .file-upload-area.has-file { border-color:#27ae60; color:#a0f0c0; background:#0a1a10; }
+        .preview-img { max-width:100%; max-height:180px; border-radius:6px; margin-top:8px; display:none; }
+        .main-content::-webkit-scrollbar { width:4px; }
+        .main-content::-webkit-scrollbar-track { background:transparent; }
+        .main-content::-webkit-scrollbar-thumb { background:#333; border-radius:4px; }
+        .toast {
+            position:fixed; top:20px; left:50%; transform:translateX(-50%);
+            z-index:2000; padding:12px 24px;
+            border-radius:25px; font-weight:600;
+            font-size:0.9em; animation: slideDown 0.4s;
+            pointer-events:none; letter-spacing:0.3px;
+            text-align:center; max-width:90vw;
+        }
+        @keyframes slideDown {
+            from { opacity:0; transform:translateX(-50%) translateY(-30px); }
+            to { opacity:1; transform:translateX(-50%) translateY(0); }
+        }
+        .toast-success { background:#1a3d2a; color:#a0f0c0; border:1px solid #2a5d3a; }
+        .toast-error { background:#3d1010; color:#ffaaaa; border:1px solid #5d2020; }
+        .toast-info { background:#1a2a3d; color:#a0d0f0; border:1px solid #2a4a5d; }
+        @media (max-width:460px) {
+            .app-container { border-radius:0; min-height:100vh; max-width:100%; }
+            body { padding:0; }
+            .banner-slot { height:80px; min-width:100px; }
+            .btn-row .btn { font-size:0.75em; padding:10px 8px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="appContainer">
+        <div class="app-header">
+            <div class="logo">🔴 Black<span>list</span></div>
+            <div class="subtitle">Client Verification System</div>
+        </div>
+        <div class="main-content" id="mainContent"></div>
+    </div>
+    <div class="modal-overlay" id="imageModal" style="display:none;">
+        <div class="modal-content">
+            <button class="modal-close" id="modalClose">✕</button>
+            <img src="" alt="Proof Image" id="modalImage">
+        </div>
+    </div>
+    <script>
+        (function() {
+            // ========== CONFIGURATION ==========
+            const SUPABASE_URL = 'YOUR_SUPABASE_URL'; // e.g., https://abcdefghijkl.supabase.co
+            const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY'; // anon public key
+            // ===================================
+
+            const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            
+            // Helper functions to interact with Supabase
+            async function getAdminSettings() {
+                const { data, error } = await supabase.from('admin_settings').select('*').eq('id', 1).single();
+                if (error) { console.error(error); return { password: 'Aa@689794', banner1: null, banner2: null }; }
+                return data;
+            }
+            async function updateAdminPassword(newPassword) {
+                await supabase.from('admin_settings').update({ password: newPassword }).eq('id', 1);
+            }
+            async function updateBanners(banner1, banner2) {
+                await supabase.from('admin_settings').update({ banner1, banner2 }).eq('id', 1);
+            }
+            async function getShops() {
+                const { data, error } = await supabase.from('shops').select('*');
+                if (error) throw error;
+                return data;
+            }
+            async function getShopById(id) {
+                const { data, error } = await supabase.from('shops').select('*').eq('id', id).single();
+                if (error) return null;
+                return data;
+            }
+            async function createShop(shop) {
+                const { data, error } = await supabase.from('shops').insert([shop]).select();
+                if (error) throw error;
+                return data[0];
+            }
+            async function updateShop(id, updates) {
+                await supabase.from('shops').update(updates).eq('id', id);
+            }
+            async function getReports() {
+                const { data, error } = await supabase.from('reports').select('*');
+                if (error) throw error;
+                return data;
+            }
+            async function createReport(report) {
+                const { data, error } = await supabase.from('reports').insert([report]).select();
+                if (error) throw error;
+                return data[0];
+            }
+            async function deleteReport(id) {
+                await supabase.from('reports').delete().eq('id', id);
+            }
+            async function getReportById(id) {
+                const { data, error } = await supabase.from('reports').select('*').eq('id', id).single();
+                if (error) return null;
+                return data;
+            }
+
+            // Simple toast and utilities
+            function showToast(message, type='info') {
+                const existing = document.querySelector('.toast'); if (existing) existing.remove();
+                const toast = document.createElement('div');
+                toast.className = `toast toast-${type}`; toast.textContent = message;
+                document.body.appendChild(toast);
+                setTimeout(() => { toast.style.opacity='0'; toast.style.transition='opacity 0.4s'; setTimeout(()=>toast.remove(),400); }, 2500);
+            }
+            function validatePhone(phone) { const cleaned = phone.replace(/[\s\-\(\)\+]/g,''); return /^[0-9]{7,15}$/.test(cleaned); }
+            function validateEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
+            function resizeImage(file, maxWidth=400) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const img = new Image();
+                        img.onload = function() {
+                            const canvas = document.createElement('canvas');
+                            let w = img.width, h = img.height;
+                            if (w > maxWidth) { h = Math.round(h*(maxWidth/w)); w = maxWidth; }
+                            canvas.width = w; canvas.height = h;
+                            const ctx = canvas.getContext('2d'); ctx.drawImage(img,0,0,w,h);
+                            resolve(canvas.toDataURL('image/jpeg',0.7));
+                        };
+                        img.onerror = reject; img.src = e.target.result;
+                    };
+                    reader.onerror = reject; reader.readAsDataURL(file);
+                });
+            }
+            function escapeHTML(str) { const div = document.createElement('div'); div.textContent=str; return div.innerHTML; }
+
+            const mainContent = document.getElementById('mainContent');
+            const imageModal = document.getElementById('imageModal');
+            const modalImage = document.getElementById('modalImage');
+            const modalClose = document.getElementById('modalClose');
+            modalClose.addEventListener('click', ()=>{ imageModal.style.display='none'; });
+            imageModal.addEventListener('click', function(e){ if(e.target===imageModal) imageModal.style.display='none'; });
+            function showImageModal(src) { modalImage.src=src; imageModal.style.display='flex'; }
+            window._showImageModal = showImageModal;
+
+            let pendingProofImage = null;
+            let currentUser = null; // local memory, reloaded from DB
+
+            function renderLoginRegisterPage(banners = [null, null]) {
+                mainContent.innerHTML = `
+                <div class="card">
+                  <div class="card-title"><span class="icon">🔍</span> Check a Number</div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input type="tel" id="quickCheckInput" placeholder="Enter mobile number..." style="flex:1;min-width:150px;">
+                    <button class="btn btn-primary btn-sm" id="quickCheckBtn" style="width:auto;">Check</button>
+                  </div>
+                  <div class="result-box result-info" id="quickCheckResult" style="margin-top:8px;">
+                    ⚠️ Please <strong>login or register</strong> to check numbers.
+                  </div>
+                </div>
+                <div class="banner-area" id="bannerArea">
+                  ${renderBannerSlot(0, banners[0])}
+                  ${renderBannerSlot(1, banners[1])}
+                </div>
+                <div class="card" id="authCard">
+                  <div class="card-title"><span class="icon">🔐</span> <span id="authTitle">Shop Login</span></div>
+                  <div id="loginForm">
+                    <div class="input-group"><label>Phone Number or Email</label><input type="text" id="loginIdentifier" placeholder="Enter phone or email"></div>
+                    <div class="input-group"><label>Password</label><input type="password" id="loginPassword" placeholder="Enter password"></div>
+                    <button class="btn btn-primary" id="loginBtn">Login</button>
+                    <p style="text-align:center;margin-top:10px;font-size:0.8em;color:#888;">Don't have an account? <a href="#" id="switchToRegister" style="color:#e74c3c;">Register here</a></p>
+                  </div>
+                  <div id="registerForm" style="display:none;">
+                    <div class="input-group"><label>Shop Name</label><input type="text" id="regShopName" placeholder="Your online shop name"></div>
+                    <div class="input-group"><label>Phone Number</label><input type="tel" id="regPhone" placeholder="Valid phone number"></div>
+                    <div class="input-group"><label>Email Address</label><input type="email" id="regEmail" placeholder="Valid email address"></div>
+                    <div class="input-group"><label>Password</label><input type="password" id="regPassword" placeholder="Create password"></div>
+                    <div class="input-group"><label>Confirm Password</label><input type="password" id="regConfirmPassword" placeholder="Confirm password"></div>
+                    <button class="btn btn-primary" id="registerBtn">Register</button>
+                    <p style="text-align:center;margin-top:10px;font-size:0.8em;color:#888;">Already registered? <a href="#" id="switchToLogin" style="color:#e74c3c;">Login here</a></p>
+                  </div>
+                </div>`;
+
+                document.getElementById('quickCheckBtn').addEventListener('click', ()=>{
+                    document.getElementById('quickCheckResult').style.display='block';
+                    document.getElementById('quickCheckResult').className='result-box result-info';
+                    document.getElementById('quickCheckResult').innerHTML='⚠️ Please <strong>login or register</strong> to check numbers.';
+                });
+                document.getElementById('switchToRegister').addEventListener('click', (e)=>{
+                    e.preventDefault();
+                    document.getElementById('loginForm').style.display='none';
+                    document.getElementById('registerForm').style.display='block';
+                    document.getElementById('authTitle').textContent='Shop Registration';
+                });
+                document.getElementById('switchToLogin').addEventListener('click', (e)=>{
+                    e.preventDefault();
+                    document.getElementById('registerForm').style.display='none';
+                    document.getElementById('loginForm').style.display='block';
+                    document.getElementById('authTitle').textContent='Shop Login';
+                });
+                document.getElementById('loginBtn').addEventListener('click', handleLogin);
+                document.getElementById('loginPassword').addEventListener('keydown', (e)=>{ if(e.key==='Enter') handleLogin(); });
+                document.getElementById('registerBtn').addEventListener('click', handleRegister);
+            }
+
+            function renderBannerSlot(index, bannerData) {
+                if (bannerData) return `<div class="banner-slot" style="background-image:url('${bannerData}');background-size:cover;background-position:center;" data-index="${index}"></div>`;
+                return `<div class="banner-slot" data-index="${index}"><span class="placeholder-text">📢 Ad Space ${index+1}<br><small>Admin can upload</small></span></div>`;
+            }
+
+            async function handleLogin() {
+                const identifier = document.getElementById('loginIdentifier').value.trim();
+                const password = document.getElementById('loginPassword').value;
+                if(!identifier||!password) { showToast('Please fill all fields','error'); return; }
+                if(identifier.toLowerCase()==='admin') {
+                    const adminSettings = await getAdminSettings();
+                    if(password===adminSettings.password) {
+                        currentUser = { id:'admin', shopName:'Administrator', phone:'admin', email:'admin@blacklist.app', approved:true, blocked:false, isAdmin:true, reportCount:0, maxReports:0 };
+                        renderDashboard(); showToast('Welcome, Admin!','success'); return;
+                    } else { showToast('Invalid admin password','error'); return; }
+                }
+                const shops = await getShops();
+                const shop = shops.find(s=> (s.phone===identifier || s.email.toLowerCase()===identifier.toLowerCase()) && s.password===password);
+                if(!shop) {
+                    showToast('Account not found. Please register.','info');
+                    document.getElementById('loginForm').style.display='none';
+                    document.getElementById('registerForm').style.display='block';
+                    document.getElementById('authTitle').textContent='Shop Registration';
+                    if(identifier.includes('@')) document.getElementById('regEmail').value=identifier;
+                    else document.getElementById('regPhone').value=identifier;
+                    return;
+                }
+                if(shop.blocked) { showToast('Your account has been blocked. Contact the administrator.','error'); return; }
+                if(!shop.approved) { showToast('Your registration is pending approval. Please wait.','info'); return; }
+                currentUser = { ...shop, isAdmin:false };
+                renderDashboard(); showToast(`Welcome back, ${shop.shop_name}!`,'success');
+            }
+
+            async function handleRegister() {
+                const shopName = document.getElementById('regShopName').value.trim();
+                const phone = document.getElementById('regPhone').value.trim();
+                const email = document.getElementById('regEmail').value.trim();
+                const password = document.getElementById('regPassword').value;
+                const confirmPassword = document.getElementById('regConfirmPassword').value;
+                if(!shopName||!phone||!email||!password) { showToast('Please fill all fields','error'); return; }
+                if(!validatePhone(phone)) { showToast('Please enter a valid phone number (7-15 digits)','error'); return; }
+                if(!validateEmail(email)) { showToast('Please enter a valid email address','error'); return; }
+                if(password.length<6) { showToast('Password must be at least 6 characters','error'); return; }
+                if(password!==confirmPassword) { showToast('Passwords do not match','error'); return; }
+                const shops = await getShops();
+                if(shops.find(s=>s.phone===phone||s.email.toLowerCase()===email.toLowerCase())) {
+                    showToast('Phone or email already registered. Please login.','info');
+                    document.getElementById('registerForm').style.display='none';
+                    document.getElementById('loginForm').style.display='block';
+                    document.getElementById('authTitle').textContent='Shop Login';
+                    return;
+                }
+                try {
+                    await createShop({
+                        shop_name: shopName,
+                        phone, email: email.toLowerCase(), password,
+                        approved: false, blocked: false,
+                        report_count: 0, max_reports: 100
+                    });
+                    showToast('Registration submitted! Please wait for admin approval.','success');
+                    document.getElementById('registerForm').style.display='none';
+                    document.getElementById('loginForm').style.display='block';
+                    document.getElementById('authTitle').textContent='Shop Login';
+                    ['regShopName','regPhone','regEmail','regPassword','regConfirmPassword'].forEach(id=>document.getElementById(id).value='');
+                } catch(err) { showToast('Registration failed: ' + err.message,'error'); }
+            }
+
+            async function renderDashboard() {
+                if(!currentUser) { await renderLoginRegisterPage(); return; }
+                if(currentUser.isAdmin) { renderAdminDashboard(); return; }
+
+                const reports = await getReports();
+                const myReports = reports.filter(r=>r.reported_by === currentUser.id);
+                const maxReports = currentUser.max_reports || 100;
+                const usedReports = currentUser.report_count || 0;
+                const remainingTotal = Math.max(0, maxReports - usedReports);
+
+                mainContent.innerHTML = `
+                <div class="welcome-bar">
+                  <div class="welcome-text">Welcome, <span>${escapeHTML(currentUser.shop_name)}</span> 🏪</div>
+                  <button class="btn-logout" id="logoutBtn">🚪 Logout</button>
+                </div>
+
+                <div class="card">
+                  <div class="card-title"><span class="icon">🔍</span> Check Blacklist</div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input type="tel" id="checkPhoneInput" placeholder="Enter client mobile number..." style="flex:1;min-width:150px;">
+                    <button class="btn btn-primary btn-sm" id="checkBtn" style="width:auto;">Check</button>
+                  </div>
+                  <div class="result-box" id="checkResult"></div>
+                </div>
+
+                <div class="card">
+                  <div class="card-title"><span class="icon">🚩</span> Report Bad Client</div>
+                  <p style="font-size:0.78em;color:#999;margin-bottom:10px;">
+                    📊 Total reports remaining: <strong>${remainingTotal}</strong> / ${maxReports}<br>
+                    ⚠️ You can report the same number up to <strong>2 times</strong>.
+                  </p>
+                  <div class="input-group"><label>Client Mobile Number *</label><input type="tel" id="reportPhone" placeholder="Enter client's mobile number"></div>
+                  <div class="input-group"><label>Client Name *</label><input type="text" id="reportClientName" placeholder="Enter client's name"></div>
+                  <div class="input-group"><label>Proof Image *</label>
+                    <div class="file-upload-area" id="fileUploadArea">📷 Click to upload proof image<input type="file" id="proofImageInput" accept="image/*" style="display:none;"></div>
+                    <img class="preview-img" id="proofPreview" alt="Proof preview">
+                  </div>
+                  <button class="btn btn-danger" id="submitReportBtn" ${remainingTotal===0?'disabled':''}>
+                    ${remainingTotal===0 ? '⚠️ Report Limit Reached' : '📤 Submit Report'}
+                  </button>
+                </div>
+
+                <div class="card">
+                  <div class="card-title"><span class="icon">📋</span> My Reports (${myReports.length})</div>
+                  ${myReports.length===0 ? '<p style="color:#666;font-size:0.85em;">No reports submitted yet.</p>' :
+                    myReports.slice().reverse().map(r=>`
+                      <div class="report-item">
+                        <div class="report-info">
+                          <strong>📱 Phone:</strong> ${escapeHTML(r.client_phone)}<br>
+                          <strong>👤 Name:</strong> ${escapeHTML(r.client_name)}<br>
+                          <strong>📅 Date:</strong> ${new Date(r.timestamp).toLocaleDateString()}
+                        </div>
+                        ${r.proof_image ? `<img src="${r.proof_image}" class="proof-thumb" onclick="window._showImageModal('${r.proof_image}')" alt="Proof">` : ''}
+                      </div>
+                    `).join('')}
+                </div>`;
+
+                document.getElementById('logoutBtn').addEventListener('click', ()=>{
+                    currentUser = null; pendingProofImage = null; renderLoginRegisterPage(); showToast('Logged out successfully','info');
+                });
+                document.getElementById('checkBtn').addEventListener('click', async ()=>{
+                    const phone = document.getElementById('checkPhoneInput').value.trim();
+                    const resultDiv = document.getElementById('checkResult');
+                    if(!phone||!validatePhone(phone)) {
+                        resultDiv.className='result-box result-info'; resultDiv.style.display='block';
+                        resultDiv.innerHTML='⚠️ Please enter a valid phone number.'; return;
+                    }
+                    const allReports = await getReports();
+                    const matching = allReports.filter(r=>r.client_phone===phone);
+                    if(matching.length===0) {
+                        resultDiv.className='result-box result-green';
+                        resultDiv.innerHTML='✅ This number has <strong>no reports</strong>. It is NOT blacklisted.';
+                    } else if(matching.length>=2) {
+                        resultDiv.className='result-box result-red';
+                        resultDiv.innerHTML=`🚨 <strong>BLACKLISTED!</strong> This number has been reported <strong>${matching.length} times</strong>. <span style="font-size:1.2em;">⚠️ HIGH RISK</span>`;
+                    } else {
+                        resultDiv.className='result-box result-orange';
+                        resultDiv.innerHTML=`⚠️ This number has been reported <strong>${matching.length} time</strong>. Exercise caution.`;
+                    }
+                    resultDiv.style.display='block';
+                });
+                document.getElementById('checkPhoneInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') document.getElementById('checkBtn').click(); });
+
+                const fileUploadArea = document.getElementById('fileUploadArea');
+                const proofImageInput = document.getElementById('proofImageInput');
+                const proofPreview = document.getElementById('proofPreview');
+                pendingProofImage = null;
+                fileUploadArea.addEventListener('click', ()=>proofImageInput.click());
+                proofImageInput.addEventListener('change', async (e)=>{
+                    const file = e.target.files[0];
+                    if(file) {
+                        try {
+                            const resized = await resizeImage(file, 400);
+                            pendingProofImage = resized;
+                            proofPreview.src = resized; proofPreview.style.display='block';
+                            fileUploadArea.classList.add('has-file');
+                            fileUploadArea.innerHTML='✅ Image selected - Click to change';
+                        } catch(err) { showToast('Error processing image','error'); }
+                    }
+                });
+
+                document.getElementById('submitReportBtn').addEventListener('click', async ()=>{
+                    const clientPhone = document.getElementById('reportPhone').value.trim();
+                    const clientName = document.getElementById('reportClientName').value.trim();
+                    if(!clientPhone||!validatePhone(clientPhone)) { showToast('Please enter a valid client phone number','error'); return; }
+                    if(!clientName) { showToast('Please enter the client name','error'); return; }
+                    if(!pendingProofImage) { showToast('Please upload a proof image','error'); return; }
+                    const allReports = await getReports();
+                    const reportsForThisNumber = allReports.filter(r=>r.reported_by===currentUser.id && r.client_phone===clientPhone);
+                    if(reportsForThisNumber.length >= 2) {
+                        showToast('You have already reported this number 2 times. Cannot report again.','error'); return;
+                    }
+                    if((currentUser.report_count||0) >= (currentUser.max_reports||100)) {
+                        showToast('You have reached your total report limit. Contact admin to adjust.','error'); return;
+                    }
+
+                    try {
+                        await createReport({
+                            client_phone: clientPhone,
+                            client_name: clientName,
+                            proof_image: pendingProofImage,
+                            reported_by: currentUser.id,
+                            reported_by_shop_name: currentUser.shop_name,
+                            timestamp: new Date().toISOString()
+                        });
+                        // Update shop report count
+                        await updateShop(currentUser.id, { report_count: (currentUser.report_count||0) + 1 });
+                        currentUser.report_count = (currentUser.report_count||0) + 1;
+                        pendingProofImage = null;
+                        showToast('Report submitted successfully!','success');
+                        renderDashboard();
+                    } catch(err) { showToast('Failed to submit report: ' + err.message,'error'); }
+                });
+            }
+
+            async function renderAdminDashboard() {
+                const reports = await getReports();
+                const shops = await getShops();
+                const adminSettings = await getAdminSettings();
+                const banners = [adminSettings.banner1, adminSettings.banner2];
+                mainContent.innerHTML = `
+                <div class="welcome-bar">
+                  <div class="welcome-text">👑 Welcome, <span>Administrator</span></div>
+                  <button class="btn-logout" id="logoutBtn">🚪 Logout</button>
+                </div>
+                <div class="tabs">
+                  <button class="tab-btn active" data-tab="tab-reports">📋 All Reports</button>
+                  <button class="tab-btn" data-tab="tab-shops">🏪 Shops</button>
+                  <button class="tab-btn" data-tab="tab-settings">⚙️ Settings</button>
+                </div>
+                <div class="tab-content active" id="tab-reports">
+                  <div class="card">
+                    <div class="card-title"><span class="icon">📋</span> All Reports (${reports.length})</div>
+                    ${reports.length===0 ? '<p style="color:#666;">No reports yet.</p>' :
+                      reports.slice().reverse().map(r=>`
+                        <div class="report-item" style="border-left:3px solid #e74c3c;">
+                          <div class="report-info">
+                            <strong>📱 Client Phone:</strong> ${escapeHTML(r.client_phone)}<br>
+                            <strong>👤 Client Name:</strong> <span style="color:#ffaaaa;">${escapeHTML(r.client_name)}</span><br>
+                            <strong>🏪 Reported By:</strong> ${escapeHTML(r.reported_by_shop_name||'Unknown')}<br>
+                            <strong>📅 Date:</strong> ${new Date(r.timestamp).toLocaleString()}
+                          </div>
+                          ${r.proof_image ? `<img src="${r.proof_image}" class="proof-thumb" onclick="window._showImageModal('${r.proof_image}')" alt="Proof">` : '<span style="color:#888;">No image</span>'}
+                          <br><button class="btn btn-danger btn-sm remove-report-btn" data-report-id="${r.id}" style="margin-top:6px;">🗑️ Remove Report</button>
+                        </div>
+                      `).join('')}
+                  </div>
+                </div>
+                <div class="tab-content" id="tab-shops">
+                  <div class="card">
+                    <div class="card-title"><span class="icon">🏪</span> Registered Shops (${shops.length})</div>
+                    ${shops.length===0 ? '<p style="color:#666;">No shops registered.</p>' :
+                      shops.map(s=>`
+                        <div class="shop-item" style="border-left:3px solid ${s.blocked?'#e74c3c':s.approved?'#27ae60':'#d4a017'};">
+                          <div class="shop-info">
+                            <strong>🏪 Name:</strong> ${escapeHTML(s.shop_name)}<br>
+                            <strong>📱 Phone:</strong> ${escapeHTML(s.phone)}<br>
+                            <strong>📧 Email:</strong> ${escapeHTML(s.email)}<br>
+                            <strong>📊 Reports Used:</strong> ${s.report_count||0} / ${s.max_reports||100}<br>
+                            <strong>Status:</strong>
+                            ${s.blocked?'<span class="tag tag-blocked">🚫 Blocked</span>':s.approved?'<span class="tag tag-green">✅ Approved</span>':'<span class="tag tag-pending">⏳ Pending Approval</span>'}
+                          </div>
+                          <div class="btn-row" style="margin-top:8px;">
+                            ${!s.approved&&!s.blocked?`<button class="btn btn-success btn-sm approve-shop-btn" data-shop-id="${s.id}">✅ Approve</button>`:''}
+                            ${s.blocked?`<button class="btn btn-secondary btn-sm unblock-shop-btn" data-shop-id="${s.id}">🔓 Unblock</button>`:`<button class="btn btn-danger btn-sm block-shop-btn" data-shop-id="${s.id}">🚫 Block</button>`}
+                            <button class="btn btn-secondary btn-sm adjust-max-btn" data-shop-id="${s.id}">🔢 Adjust Max</button>
+                          </div>
+                        </div>
+                      `).join('')}
+                  </div>
+                </div>
+                <div class="tab-content" id="tab-settings">
+                  <div class="card">
+                    <div class="card-title"><span class="icon">🔑</span> Change Admin Password</div>
+                    <div class="input-group"><label>Current Password</label><input type="password" id="currentAdminPw"></div>
+                    <div class="input-group"><label>New Password</label><input type="password" id="newAdminPw" placeholder="Min 6 chars"></div>
+                    <div class="input-group"><label>Confirm New Password</label><input type="password" id="confirmNewAdminPw"></div>
+                    <button class="btn btn-primary" id="changeAdminPwBtn">Update Password</button>
+                  </div>
+                  <div class="card">
+                    <div class="card-title"><span class="icon">🖼️</span> Upload Banner Images</div>
+                    <div class="input-group"><label>Banner 1</label>
+                      <div class="file-upload-area" id="banner1UploadArea" style="padding:12px;">${banners[0]?'✅ Banner 1 set - Click to change':'📷 Click to upload Banner 1'}<input type="file" id="banner1Input" accept="image/*" style="display:none;"></div>
+                      ${banners[0]?`<img src="${banners[0]}" style="max-width:100%;max-height:120px;border-radius:6px;margin-top:6px;">`:''}
+                    </div>
+                    <div class="input-group"><label>Banner 2</label>
+                      <div class="file-upload-area" id="banner2UploadArea" style="padding:12px;">${banners[1]?'✅ Banner 2 set - Click to change':'📷 Click to upload Banner 2'}<input type="file" id="banner2Input" accept="image/*" style="display:none;"></div>
+                      ${banners[1]?`<img src="${banners[1]}" style="max-width:100%;max-height:120px;border-radius:6px;margin-top:6px;">`:''}
+                    </div>
+                    <button class="btn btn-secondary" id="saveBannersBtn">💾 Save Banners</button>
+                  </div>
+                </div>`;
+
+                // tab switching
+                const tabBtns = mainContent.querySelectorAll('.tab-btn');
+                const tabContents = mainContent.querySelectorAll('.tab-content');
+                tabBtns.forEach(btn=>{
+                    btn.addEventListener('click', ()=>{
+                        tabBtns.forEach(b=>b.classList.remove('active'));
+                        tabContents.forEach(c=>c.classList.remove('active'));
+                        btn.classList.add('active');
+                        document.getElementById(btn.getAttribute('data-tab')).classList.add('active');
+                    });
+                });
+                document.getElementById('logoutBtn').addEventListener('click', ()=>{
+                    currentUser = null; renderLoginRegisterPage(); showToast('Logged out','info');
+                });
+                // remove report
+                mainContent.querySelectorAll('.remove-report-btn').forEach(btn=>{
+                    btn.addEventListener('click', async ()=>{
+                        const reportId = btn.getAttribute('data-report-id');
+                        const report = await getReportById(reportId);
+                        await deleteReport(reportId);
+                        if(report) {
+                            const shop = await getShopById(report.reported_by);
+                            if(shop && shop.report_count > 0) {
+                                await updateShop(shop.id, { report_count: shop.report_count - 1 });
+                            }
+                        }
+                        showToast('Report removed','success');
+                        renderAdminDashboard();
+                    });
+                });
+                // approve shop
+                mainContent.querySelectorAll('.approve-shop-btn').forEach(btn=>{
+                    btn.addEventListener('click', async ()=>{
+                        const shopId = btn.getAttribute('data-shop-id');
+                        await updateShop(shopId, { approved: true });
+                        showToast('Shop approved!','success');
+                        renderAdminDashboard();
+                    });
+                });
+                // block/unblock
+                mainContent.querySelectorAll('.block-shop-btn').forEach(btn=>{
+                    btn.addEventListener('click', async ()=>{
+                        const shopId = btn.getAttribute('data-shop-id');
+                        await updateShop(shopId, { blocked: true });
+                        showToast('Shop blocked!','success');
+                        renderAdminDashboard();
+                    });
+                });
+                mainContent.querySelectorAll('.unblock-shop-btn').forEach(btn=>{
+                    btn.addEventListener('click', async ()=>{
+                        const shopId = btn.getAttribute('data-shop-id');
+                        await updateShop(shopId, { blocked: false });
+                        showToast('Shop unblocked!','success');
+                        renderAdminDashboard();
+                    });
+                });
+                // adjust max reports
+                mainContent.querySelectorAll('.adjust-max-btn').forEach(btn=>{
+                    btn.addEventListener('click', async ()=>{
+                        const shopId = btn.getAttribute('data-shop-id');
+                        const shop = await getShopById(shopId);
+                        if(shop) {
+                            const newMax = prompt(`Current max reports for ${shop.shop_name}: ${shop.max_reports||100}\nEnter new max reports:`, shop.max_reports||100);
+                            if(newMax!==null) {
+                                const parsed = parseInt(newMax,10);
+                                if(!isNaN(parsed) && parsed>=0) {
+                                    await updateShop(shopId, { max_reports: parsed });
+                                    showToast(`Max reports updated to ${parsed}`,'success');
+                                    renderAdminDashboard();
+                                } else showToast('Invalid number','error');
+                            }
+                        }
+                    });
+                });
+                // change admin password
+                document.getElementById('changeAdminPwBtn').addEventListener('click', async ()=>{
+                    const cur = document.getElementById('currentAdminPw').value;
+                    const newPw = document.getElementById('newAdminPw').value;
+                    const conf = document.getElementById('confirmNewAdminPw').value;
+                    const settings = await getAdminSettings();
+                    if(cur !== settings.password) { showToast('Current password incorrect','error'); return; }
+                    if(!newPw||newPw.length<6) { showToast('New password must be at least 6 characters','error'); return; }
+                    if(newPw!==conf) { showToast('Passwords do not match','error'); return; }
+                    await updateAdminPassword(newPw);
+                    showToast('Admin password updated!','success');
+                    document.getElementById('currentAdminPw').value='';
+                    document.getElementById('newAdminPw').value='';
+                    document.getElementById('confirmNewAdminPw').value='';
+                });
+                // banner uploads
+                let tempBanners = [...banners];
+                const banner1Input = document.getElementById('banner1Input');
+                const banner2Input = document.getElementById('banner2Input');
+                const banner1Area = document.getElementById('banner1UploadArea');
+                const banner2Area = document.getElementById('banner2UploadArea');
+                banner1Area.addEventListener('click',()=>banner1Input.click());
+                banner2Area.addEventListener('click',()=>banner2Input.click());
+                banner1Input.addEventListener('change', async (e)=>{
+                    const file = e.target.files[0];
+                    if(file) { const resized = await resizeImage(file,600); tempBanners[0]=resized; banner1Area.innerHTML='✅ Banner 1 selected - Click to change'; showToast('Banner 1 ready. Save to apply.','info'); }
+                });
+                banner2Input.addEventListener('change', async (e)=>{
+                    const file = e.target.files[0];
+                    if(file) { const resized = await resizeImage(file,600); tempBanners[1]=resized; banner2Area.innerHTML='✅ Banner 2 selected - Click to change'; showToast('Banner 2 ready. Save to apply.','info'); }
+                });
+                document.getElementById('saveBannersBtn').addEventListener('click', async ()=>{
+                    await updateBanners(tempBanners[0], tempBanners[1]);
+                    showToast('Banners saved!','success'); renderAdminDashboard();
+                });
+            }
+
+            async function initialLoad() {
+                const adminSettings = await getAdminSettings();
+                const banners = [adminSettings.banner1, adminSettings.banner2];
+                if (!currentUser) {
+                    renderLoginRegisterPage(banners);
+                } else {
+                    if (currentUser.isAdmin) {
+                        renderAdminDashboard();
+                    } else {
+                        // refresh shop data
+                        const fresh = await getShopById(currentUser.id);
+                        if (fresh) {
+                            if (fresh.blocked) { currentUser=null; renderLoginRegisterPage(banners); showToast('Your account has been blocked.','error'); }
+                            else if (!fresh.approved) { currentUser=null; renderLoginRegisterPage(banners); showToast('Your account is pending approval.','info'); }
+                            else { currentUser = { ...fresh, isAdmin:false }; renderDashboard(); }
+                        } else { currentUser=null; renderLoginRegisterPage(banners); }
+                    }
+                }
+            }
+
+            // Start the app
+            initialLoad().catch(err => {
+                console.error(err);
+                showToast('Failed to load app data. Check console.','error');
+            });
+        })();
+    </script>
+</body>
+</html>
